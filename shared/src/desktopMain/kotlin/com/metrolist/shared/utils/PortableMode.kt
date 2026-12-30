@@ -51,7 +51,7 @@ private fun portableDirectory(
     launcher: String?,
 ): File? {
     val app = (appImage?.takeIf(String::isNotBlank) ?: launcher?.takeIf(String::isNotBlank))?.let { File(it).absoluteFile } ?: return null
-    // macOS launchers live inside Metrolist.app/Contents/MacOS, so the bundle is the app.
+    // macOS launchers live inside the .app bundle, so the bundle is the app.
     val bundle = generateSequence(app) { it.parentFile }.firstOrNull { it.extension == "app" } ?: app
     val directory = bundle.parentFile ?: return null
     return File(directory, ".metrolist").takeIf { File(directory, "portable.txt").isFile }

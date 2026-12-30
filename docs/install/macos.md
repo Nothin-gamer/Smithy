@@ -26,7 +26,7 @@ brew install metrolistgroup/tap/metrolist
 
 Homebrew only installs from trusted taps, so `brew trust` is needed once.
 
-The cask installs Metrolist.app. The formula adds a `metrolist` command that launches the installed app. Update the cask with `brew upgrade --cask metrolist`, or the formula with `brew upgrade metrolist`. The first launch still needs Open Anyway as in step 4. `brew uninstall --zap --cask metrolist` also deletes settings, the library database and downloads, so export a backup first.
+The cask installs Smithy.app. The formula adds a `metrolist` command that launches the installed app. Update the cask with `brew upgrade --cask metrolist`, or the formula with `brew upgrade metrolist`. The first launch still needs Open Anyway as in step 4. `brew uninstall --zap --cask metrolist` also deletes settings, the library database and downloads, so export a backup first.
 
 ## Nix
 
@@ -37,7 +37,7 @@ nix run github:MetrolistGroup/Metrolist
 nix profile install github:MetrolistGroup/Metrolist
 ```
 
-The profile gets `Applications/Metrolist.app` and a `metrolist` command. To use it from a nix-darwin or Home Manager configuration, add `github:MetrolistGroup/Metrolist` as an input and include `inputs.metrolist.packages.${pkgs.stdenv.hostPlatform.system}.default` in your packages. The flake follows the latest stable release; run `nix flake update metrolist` or `nix profile upgrade` to update.
+The profile gets `Applications/Smithy.app` and a `metrolist` command. To use it from a nix-darwin or Home Manager configuration, add `github:MetrolistGroup/Metrolist` as an input and include `inputs.metrolist.packages.${pkgs.stdenv.hostPlatform.system}.default` in your packages. The flake follows the latest stable release; run `nix flake update metrolist` or `nix profile upgrade` to update.
 
 ## Update and uninstall
 
