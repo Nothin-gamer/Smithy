@@ -12,7 +12,7 @@ cask "metrolist" do
   on_macos do
     depends_on macos: :sequoia
 
-    app "Metrolist.app"
+    app "Smithy.app"
 
     caveats <<~EOS
       Metrolist is not signed or notarized. If macOS blocks the first launch, verify the

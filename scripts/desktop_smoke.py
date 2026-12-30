@@ -58,7 +58,8 @@ def profile_environment(profile):
 
 
 @contextmanager
-def packaged_command(package, work, system, stdout):
+def packaged_command(package, work, system, stdout, native=False):
+    launcher = "Metrolist" if native else "Smithy"
     if system == "linux":
         # The AppImage runtime extracts and runs without requiring a FUSE mount.
         yield [str(package), "--appimage-extract-and-run"]
@@ -66,9 +67,9 @@ def packaged_command(package, work, system, stdout):
         app = work / "app"
         with zipfile.ZipFile(package) as archive:
             archive.extractall(app)
-        yield [str(app / "Metrolist.exe")]
+        yield [str(app / f"{launcher}.exe")]
     elif system == "darwin" and package.suffix == ".app":
-        yield [str(package / "Contents/MacOS/Metrolist")]
+        yield [str(package / f"Contents/MacOS/{launcher}")]
     elif system == "darwin" and package.suffix == ".zip":
         app = work / "app"
         with zipfile.ZipFile(package) as archive:
@@ -76,7 +77,7 @@ def packaged_command(package, work, system, stdout):
             for entry in archive.infolist():
                 if entry.external_attr >> 16 and not entry.is_dir():
                     (app / entry.filename).chmod((entry.external_attr >> 16) & 0o777)
-        yield [str(app / "Metrolist.app/Contents/MacOS/Metrolist")]
+        yield [str(app / f"{launcher}.app/Contents/MacOS/{launcher}")]
     elif system == "darwin":
         mount = work / "dmg"
         mount.mkdir()
@@ -85,7 +86,7 @@ def packaged_command(package, work, system, stdout):
                 ["hdiutil", "attach", str(package), "-mountpoint", str(mount), "-readonly", "-nobrowse"],
                 check=True, timeout=30, stdout=stdout, stderr=subprocess.STDOUT,
             )
-            yield [str(mount / "Metrolist.app/Contents/MacOS/Metrolist")]
+            yield [str(mount / f"{launcher}.app/Contents/MacOS/{launcher}")]
         finally:
             subprocess.run(
                 ["hdiutil", "detach", "-force", str(mount)], check=True, timeout=15,
@@ -189,9 +190,13 @@ def quit_app(process, launcher, system, java_trace=False):
                 close = f"$app = Get-Process -Id {process.pid}; if (-not $app.CloseMainWindow()) {{ throw 'Window close failed' }}"
             else:
                 path = launcher.replace("'", "''")
+                process_name = launcher.replace("\\", "/").rsplit("/", 1)[-1]
+                if process_name.lower().endswith(".exe"):
+                    process_name = process_name[:-4]
+                process_name = process_name.replace("'", "''")
                 # jpackage can keep a parent launcher waiting for the GUI process.
                 close = (
-                    f"$apps = @(Get-Process Metrolist | Where-Object {{ $_.Path -eq '{path}' -and $_.MainWindowHandle -ne 0 }}); "
+                    f"$apps = @(Get-Process '{process_name}' | Where-Object {{ $_.Path -eq '{path}' -and $_.MainWindowHandle -ne 0 }}); "
                     "if ($apps.Count -eq 0) { throw 'Packaged app has no main window to close' }; "
                     "foreach ($app in $apps) { if (-not $app.CloseMainWindow()) { throw 'Window close failed' } }"
                 )
@@ -264,7 +269,7 @@ def native_backend_smoke(package, output, system):
         result = None
         try:
             with (output / "stdout.log").open("wb") as log:
-                with packaged_command(package, work, system, log) as command:
+                with packaged_command(package, work, system, log, native=True) as command:
                     result = subprocess.run([*command, f"-Duser.home={profile}", f"-Djava.io.tmpdir={work}",
                         "-Djava.awt.headless=true", "-Dmetrolist.native.backendSmoke=true",
                         "-XX:MissingRegistrationReportingMode=Warn"], env=env, cwd=work,
@@ -322,7 +327,7 @@ def smoke(package, output, system=sys.platform, native=False, trace_java=None, t
                 "-cp", trace_classpath.read_text().strip(), "com.metrolist.desktop.MainKt"])
         with (output / "stdout.log").open("wb") as stdout:
             try:
-                with (command_context if trace_java else packaged_command(package, work, system, stdout)) as command:
+                with (command_context if trace_java else packaged_command(package, work, system, stdout, native=native)) as command:
                     if native:
                         command = [*command, *native_options]
                     process = None

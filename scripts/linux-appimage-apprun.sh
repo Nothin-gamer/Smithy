@@ -75,4 +75,4 @@ install_desktop_entry() {
 }
 
 install_desktop_entry || printf '%s\n' 'Metrolist could not install its AppImage desktop entry' >&2
-exec "$APPDIR/bin/Metrolist" "$@"
+exec "$APPDIR/bin/Smithy" "$@"
