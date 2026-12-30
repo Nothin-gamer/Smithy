@@ -368,7 +368,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.metrolist.music"
+        applicationId = "com.smithy.music"
         minSdk = 24
         targetSdk = 37
         versionCode = 158
