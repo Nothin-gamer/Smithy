@@ -86,6 +86,7 @@ For example, Android's `ui/screens/HomeScreen.kt` uses the Android `HomeViewMode
 - Add or change tests only where [AGENTS.md](../AGENTS.md#tests) allows them. Shared tests live under `shared/src/commonTest/`, `shared/src/jvmSharedTest/` and `shared/src/desktopTest/`; Android and desktop app tests are under their `src/test/` and `src/jvmTest/` directories.
 - Run the affected platform's [checks](checks.md). Format changed Kotlin with `ktlint --format` or the module's `ktlintFormat` task, then review the result.
 - Use Conventional Commits and `<type>/<short-kebab-case-description>` branch names. Do not bump `appVersion` in a feature or fix; it triggers releases.
+- Every PR body needs an `AI usage:` line; see [AGENTS.md](../AGENTS.md#prs-and-commits). The [disclosure workflow](../.github/workflows/pr-ai-disclosure.yml) only comments when the line is missing.
 
 ## Mix
 

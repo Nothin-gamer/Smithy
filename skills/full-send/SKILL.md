@@ -37,6 +37,8 @@ Commit and push. Closing keywords go in the PR body, never in a commit.
 
 Write the title and body yourself. Never delegate them to another model. The title becomes the squash commit subject. The body is factual, in prose for one or two changes and bullets for more, and says `fixes #<n>` or `related to: #<n>`.
 
+The body has a visible `AI usage:` line that names every model that wrote code or docs in the PR, with versions when known. Never guess a model. The `PR AI disclosure` check never blocks. When it fails, fix the line and move on.
+
 Open the PR against `main`, ready for review and never as a draft, then link it with `link_pull_request`.
 
 ## CI and review
@@ -61,6 +63,6 @@ Round 1 is the review of the first push, and each fix push starts the next round
 
 ## Merge
 
-Merge when, on the current head, the PR is mergeable, CI is green, every bot still in the loop has reviewed, and no P2-or-higher finding is open. P2 or higher means a Greptile or Codex P0, P1 or P2, or a CodeRabbit Critical, Major, bug or security finding.
+Merge when, on the current head, the PR is mergeable, CI is green apart from the disclosure check, every bot still in the loop has reviewed, and no P2-or-higher finding is open. P2 or higher means a Greptile or Codex P0, P1 or P2, or a CodeRabbit Critical, Major, bug or security finding.
 
 Strip the CodeRabbit and Greptile summary blocks from the body, then squash-merge with `pull_request_merge` and `expectedHeadSha`. With `gh`, run `gh pr merge --squash` from the project root without `--delete-branch`, which fails while `main` is checked out there. Delete the remote branch, unwatch the PR, and delete the scheduled wake. As your last command, once `git status --porcelain` is empty in the worktree, remove the worktree and local branch from the project root and run `git fetch --prune`.
