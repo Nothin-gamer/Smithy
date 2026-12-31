@@ -189,7 +189,8 @@ while True:
                     self.assertEqual(int(missing),smoke.native_backend_smoke(Path("native.zip"),output,"win32"))
 
     def test_windows_uses_the_extracted_zip_launcher(self):
-        for native, launcher in ((False, "Smithy.exe"), (True, "Metrolist.exe")):
+        for native in (False, True):
+            launcher = "Metrolist.exe"
             with self.subTest(native=native), tempfile.TemporaryDirectory() as directory:
                 work = Path(directory)
                 package = work / "portable.zip"

@@ -59,7 +59,7 @@ def profile_environment(profile):
 
 @contextmanager
 def packaged_command(package, work, system, stdout, native=False):
-    launcher = "Metrolist" if native else "Smithy"
+    launcher = "Metrolist" if native or system == "win32" else "Smithy"
     if system == "linux":
         # The AppImage runtime extracts and runs without requiring a FUSE mount.
         yield [str(package), "--appimage-extract-and-run"]

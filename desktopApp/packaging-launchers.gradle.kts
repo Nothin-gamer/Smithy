@@ -8,6 +8,8 @@ import java.time.ZoneOffset
 val appVersion = providers.gradleProperty("appVersion").get()
 val linuxAppId = extra["linuxAppId"] as String
 val linuxAppName = if (linuxAppId.endsWith(".nightly")) "Metrolist (nightly)" else "Metrolist"
+val windowsPackageName = extra["windowsPackageName"] as String
+val windowsLauncher = "$windowsPackageName.exe"
 
 // Metrolist Manager installs a portable ZIP only when this matches its own architecture.
 val windowsManifestArchitecture =
@@ -422,12 +424,12 @@ fun registerWindowsPortableArchive(
                         "version" to manifestVersion,
                         "platform" to "windows",
                         "architecture" to manifestArchitecture,
-                        "launcher" to "Smithy.exe",
+                        "launcher" to windowsLauncher,
                     )
                 output.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(manifest)) + "\n")
             }
         }
-    val appDir = layout.buildDirectory.dir("compose/binaries/$appDirectory/app/Smithy")
+    val appDir = layout.buildDirectory.dir("compose/binaries/$appDirectory/app/$windowsPackageName")
     tasks.register<Zip>(taskName) {
         group = "distribution"
         description = "Assembles the $buildType portable Windows ZIP."
@@ -456,7 +458,7 @@ fun registerWindowsPortableArchive(
                 throw GradleException("$taskName can only run on Windows")
             }
             val directory = appDir.get().asFile
-            if (!directory.isDirectory || !directory.resolve("Smithy.exe").isFile) {
+            if (!directory.isDirectory || !directory.resolve(windowsLauncher).isFile) {
                 throw GradleException("Windows application directory is incomplete at ${directory.absolutePath}")
             }
             val requiredLoginHelperResources =

@@ -61,7 +61,7 @@ def classify(paths):
         elif path.startswith("aur/"):
             selected.add("repository")
         elif path.startswith(("scripts/", ".github/tests/", ".github/scripts/", ".githooks/", "packaging/", "flatpak/", "fastlane/")) or path in (
-            "Makefile", "flake.nix", "flake.lock", "README.md", "AGENTS.md", "CLAUDE.md", ".gitignore",
+            "Makefile", "flake.nix", "flake.lock", "README.md", "AGENTS.md", ".gitignore",
         ):
             selected.add("repository")
         else:

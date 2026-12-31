@@ -83,7 +83,7 @@ class MacosArchitectureTest(unittest.TestCase):
 
     def test_skiko_library_path_requires_a_loose_target_library_even_when_jar_contains_it(self):
         app_directory = self.app / 'Contents/app'
-        (app_directory / 'Metrolist.cfg').write_text(
+        (app_directory / 'Smithy.cfg').write_text(
             '[JavaOptions]\njava-options=-Xmx384m\njava-options=-Dskiko.library.path=$APPDIR\n')
         for architecture, skiko_architecture in (('x86_64', 'x64'), ('arm64', 'arm64')):
             native = f'libskiko-macos-{skiko_architecture}.dylib'
@@ -106,7 +106,7 @@ class MacosArchitectureTest(unittest.TestCase):
             native = app_directory / f'libskiko-macos-{skiko_architecture}.dylib'
             for directory in ('$APPDIR', '$APPDIR/', str(app_directory)):
                 with self.subTest(architecture=architecture, directory=directory):
-                    (app_directory / 'Metrolist.cfg').write_text(
+                    (app_directory / 'Smithy.cfg').write_text(
                         f'[JavaOptions]\njava-options=-Dskiko.library.path={directory}\n')
                     native.write_text(architecture)
                     _, output = self.verify(architecture)
@@ -117,7 +117,7 @@ class MacosArchitectureTest(unittest.TestCase):
             native.unlink()
 
     def test_skiko_in_a_jar_is_allowed_without_a_library_path_override(self):
-        (self.app / 'Contents/app/Metrolist.cfg').write_text(
+        (self.app / 'Contents/app/Smithy.cfg').write_text(
             '[JavaOptions]\njava-options=-Xmx384m\n')
         with zipfile.ZipFile(self.jar, 'w') as archive:
             archive.writestr('libskiko-macos-x64.dylib', 'x86_64')

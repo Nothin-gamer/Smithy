@@ -30,6 +30,7 @@ val platform =
         currentOperatingSystem.isLinux -> "linux"
         else -> error("Unknown OS")
     }
+val desktopPackageName = extra["desktopPackageName"] as String
 val jnaPlatform =
     when (platform) {
         "win" -> if (isArm64) "win32-aarch64" else "win32-x86-64"
@@ -239,6 +240,7 @@ private class VerifyReleaseDistributableAction(
     private val jniPrefix: String,
     private val jniExtension: String,
     private val platform: String,
+    private val launcherConfigName: String,
     private val requiredArm64WebView: String?,
 ) : Action<Task> {
     override fun execute(task: Task) {
@@ -254,7 +256,7 @@ private class VerifyReleaseDistributableAction(
         check(listOf(baseArchive, windowsBaseArchive).any { it.isFile && it.length() > 0 }) {
             "Release distributable must contain a base CDS archive"
         }
-        val launcherConfig = root.walkTopDown().single { it.name == "Smithy.cfg" }.readText()
+        val launcherConfig = root.walkTopDown().single { it.name == launcherConfigName }.readText()
         listOf(
             "-Xshare:auto",
             "-XX:+VerifySharedSpaces",
@@ -442,6 +444,7 @@ val verifyReleaseDistributableJars =
                 jniPrefix = jniPrefix,
                 jniExtension = jniExtension,
                 platform = platform,
+                launcherConfigName = "$desktopPackageName.cfg",
                 requiredArm64WebView = requiredArm64WebView,
             ),
         )

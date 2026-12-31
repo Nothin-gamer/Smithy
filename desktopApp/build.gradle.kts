@@ -85,6 +85,10 @@ val platform =
         else -> error("Unknown OS")
     }
 
+// The Windows installer contract requires Metrolist.exe. Linux and macOS keep Smithy.
+val windowsPackageName = "Metrolist"
+val desktopPackageName = if (platform == "win") windowsPackageName else "Smithy"
+
 val localProperties = Properties()
 val localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exists()) {
@@ -119,6 +123,8 @@ version = appVersion
 // Nightly versions carry their commit as build metadata. scripts/desktop-native-image/package.py applies the same rule.
 val linuxAppId = if (Regex("""\+[0-9a-f]{7,}$""").containsMatchIn(appVersion)) "com.metrolist.desktop.nightly" else "com.metrolist.desktop"
 extra["linuxAppId"] = linuxAppId
+extra["desktopPackageName"] = desktopPackageName
+extra["windowsPackageName"] = windowsPackageName
 
 val desktopMemoryJvmArgs =
     listOf(
@@ -853,7 +859,7 @@ compose.desktop {
                 "mac" -> targetFormats(TargetFormat.Dmg)
                 else -> targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             }
-            packageName = "Smithy"
+            packageName = desktopPackageName
             val versionMatch =
                 Regex("""^(\d+)\.(\d+)\.(\d+)(?:-[A-Za-z0-9][A-Za-z0-9._-]*)?(?:\+[0-9A-Za-z.-]+)?$""")
                     .matchEntire(appVersion)

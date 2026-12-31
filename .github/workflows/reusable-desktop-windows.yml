@@ -228,22 +228,22 @@ jobs:
         run: |
           npm ci --prefix scripts/build_windows_launcher --ignore-scripts --no-audit --no-fund
           if ($LASTEXITCODE -ne 0) { throw 'Failed to install Windows resource tools' }
-          $launcher = "$env:RUNNER_TEMP/Smithy.exe"
+          $launcher = "$env:RUNNER_TEMP/Metrolist.exe"
           Write-Host "Opening $env:PACKAGE_ZIP"
           $archive = [IO.Compression.ZipFile]::Open((Resolve-Path $env:PACKAGE_ZIP).Path, 'Update')
           try {
-            $entry = $archive.GetEntry('Smithy.exe')
-            if (!$entry) { throw 'Portable ZIP is missing Smithy.exe' }
+            $entry = $archive.GetEntry('Metrolist.exe')
+            if (!$entry) { throw 'Portable ZIP is missing Metrolist.exe' }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $launcher, $true)
             node scripts/build_windows_launcher/version.mjs $launcher
             if ($LASTEXITCODE -ne 0) { throw 'Failed to prepare ARM64 launcher version' }
             $info = (Get-Item -LiteralPath $launcher).VersionInfo
-            if ($info.ProductName -cne 'Smithy' -or $info.ProductVersion -cne $env:SIGNING_VERSION) {
+            if ($info.ProductName -cne 'Metrolist' -or $info.ProductVersion -cne $env:SIGNING_VERSION) {
               throw "Unexpected ARM64 product: $($info.ProductName) $($info.ProductVersion)"
             }
             Write-Host "Repacking $($info.ProductName) $($info.ProductVersion)"
             $entry.Delete()
-            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $launcher, 'Smithy.exe') | Out-Null
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $launcher, 'Metrolist.exe') | Out-Null
           } finally {
             $archive.Dispose()
           }
@@ -257,11 +257,11 @@ jobs:
           $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $archive))
           try {
             $manifest = $zip.Entries | Where-Object FullName -eq "install-manifest.json"
-            $launcher = $zip.Entries | Where-Object FullName -eq "Smithy.exe"
+            $launcher = $zip.Entries | Where-Object FullName -eq "Metrolist.exe"
             $helper = @($zip.Entries | Where-Object { $_.FullName -match '(^|/)resources/(windows/)?metro-wv2-helper\.exe$' })
             $helperChecksum = @($zip.Entries | Where-Object { $_.FullName -match '(^|/)resources/(windows/)?metro-wv2-helper\.exe\.sha256$' })
             if ($null -eq $manifest) { throw "Portable ZIP is missing install-manifest.json" }
-            if ($null -eq $launcher) { throw "Portable ZIP is missing Smithy.exe" }
+            if ($null -eq $launcher) { throw "Portable ZIP is missing Metrolist.exe" }
             if ($helper.Count -ne 1) { throw "Portable ZIP must contain exactly one Windows login helper, found $($helper.Count)" }
             if ($helperChecksum.Count -ne 1) { throw "Portable ZIP must contain exactly one Windows login helper checksum, found $($helperChecksum.Count)" }
             $jvm = $zip.Entries | Where-Object { $_.FullName -match '(^|/)runtime/bin/server/jvm\.dll$' }
@@ -279,11 +279,16 @@ jobs:
               $expected = "${{ matrix.arch == 'arm64' && 'AA64' || '8664' }}"
               if ($machine -ne $expected) { throw "$($entry.FullName) targets machine $machine, expected $expected" }
             }
-            # Metrolist Manager installs only a ZIP whose manifest names its own architecture.
+            # The Windows installer contract requires both the architecture and launcher names.
             $reader = New-Object IO.StreamReader($manifest.Open())
-            try { $architecture = ($reader.ReadToEnd() | ConvertFrom-Json).architecture } finally { $reader.Dispose() }
+            try { $installManifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
             $expectedArchitecture = "${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}"
-            if ($architecture -ne $expectedArchitecture) { throw "install-manifest.json names $architecture, expected $expectedArchitecture" }
+            if ($installManifest.architecture -ne $expectedArchitecture) {
+              throw "install-manifest.json names $($installManifest.architecture), expected $expectedArchitecture"
+            }
+            if ($installManifest.launcher -cne 'Metrolist.exe') {
+              throw "install-manifest.json names launcher $($installManifest.launcher), expected Metrolist.exe"
+            }
           } finally {
             $zip.Dispose()
           }

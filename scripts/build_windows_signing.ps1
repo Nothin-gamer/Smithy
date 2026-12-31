@@ -8,8 +8,8 @@ $installer = "metrolist-installer-windows-x64-$version.exe"
 $bundle = "Metrolist-$version.msixbundle"
 $helper = 'metro-wv2-helper.exe'
 $architectures = @('x64', 'arm64')
-# Windows x64 uses the native image (Metrolist.exe); ARM64 uses the JVM package (Smithy.exe).
-$launchers = @{ x64 = 'Metrolist.exe'; arm64 = 'Smithy.exe' }
+# Windows x64 uses the native image and ARM64 uses the JVM package; both keep Metrolist.exe for the installer contract.
+$launchers = @{ x64 = 'Metrolist.exe'; arm64 = 'Metrolist.exe' }
 $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
 if (!$kit) { throw 'Windows SDK MakeAppx.exe is missing' }
