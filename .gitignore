@@ -84,12 +84,4 @@ __pycache__/
 /linter/
 HANDOFF.md
 
-# AI tooling
-.cortexkit
-.cursor
-.claude
-.codex
-.codeium
-.opencode
-.mcp.json
 /*.flatpak

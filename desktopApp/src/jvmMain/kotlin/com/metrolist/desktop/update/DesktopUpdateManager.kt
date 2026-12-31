@@ -265,7 +265,7 @@ object DesktopUpdateManager {
             check(marker.schema == 1 && marker.appId == "com.metrolist.desktop" && marker.version == registeredVersion) {
                 "Metrolist installation metadata is invalid"
             }
-            check(Files.isRegularFile(root.resolve("app/Metrolist.exe"))) { "Metrolist installation is incomplete" }
+            check(installedLaunchers(root).any { Files.isRegularFile(it) }) { "Metrolist installation is incomplete" }
             check(
                 isRunningRegisteredDesktop(
                     root,
@@ -372,10 +372,18 @@ private data class DesktopInstallation(
     val version: String,
 )
 
+private fun installedLaunchers(root: Path): List<Path> =
+    listOf("Smithy.exe", "Metrolist.exe").map { root.resolve("app").resolve(it) }
+
 internal fun isRunningRegisteredDesktop(
     root: Path,
     command: String?,
-): Boolean = command != null && runCatching { Files.isSameFile(root.resolve("app/Metrolist.exe"), Path.of(command)) }.getOrDefault(false)
+): Boolean {
+    val executable = command ?: return false
+    return installedLaunchers(root).any { launcher ->
+        runCatching { Files.isSameFile(launcher, Path.of(executable)) }.getOrDefault(false)
+    }
+}
 
 internal suspend fun copyVerifiedUpdate(
     input: InputStream,

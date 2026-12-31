@@ -32,7 +32,7 @@ package() {
   install -d "$pkgdir/opt/metrolist" "$pkgdir/usr/bin"
   cp -a bin lib "$pkgdir/opt/metrolist/"
   chmod -R u+rwX,go+rX,go-w "$pkgdir/opt/metrolist"
-  ln -s /opt/metrolist/bin/Metrolist "$pkgdir/usr/bin/metrolist"
+  ln -s /opt/metrolist/bin/Smithy "$pkgdir/usr/bin/metrolist"
   install -Dm644 Metrolist.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/metrolist.png"
   # Desktops match windows to the entry by app ID, which releases after 14.2.0 changed.
   local app_id

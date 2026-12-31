@@ -93,7 +93,7 @@ if [ -n "$XCURSOR_SIZE" ]; then
 fi
 
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-export METROLIST_DESKTOP_LAUNCHER="$DIR/Metrolist"
+export METROLIST_DESKTOP_LAUNCHER="$DIR/Smithy"
 # Supervise Wayland so Java exceptions and native process failures can retry once through XWayland.
 if [ "$has_wayland" = "1" ] && [ "${METROLIST_USE_WAYLAND:-}" != "0" ] &&
     [ "${METROLIST_USE_WAKEFIELD:-}" != "0" ] &&

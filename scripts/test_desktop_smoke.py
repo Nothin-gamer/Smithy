@@ -189,37 +189,40 @@ while True:
                     self.assertEqual(int(missing),smoke.native_backend_smoke(Path("native.zip"),output,"win32"))
 
     def test_windows_uses_the_extracted_zip_launcher(self):
-        with tempfile.TemporaryDirectory() as directory:
-            work = Path(directory)
-            package = work / "portable.zip"
-            with zipfile.ZipFile(package, "w") as archive:
-                archive.writestr("Metrolist.exe", b"launcher")
-                archive.writestr("runtime/bin/server/jvm.dll", b"runtime")
-            with smoke.packaged_command(package, work, "win32", None) as command:
-                self.assertEqual([str(work / "app/Metrolist.exe")], command)
-                self.assertEqual(b"launcher", Path(command[0]).read_bytes())
-                self.assertTrue((work / "app/runtime/bin/server/jvm.dll").is_file())
+        for native in (False, True):
+            launcher = "Metrolist.exe"
+            with self.subTest(native=native), tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                package = work / "portable.zip"
+                with zipfile.ZipFile(package, "w") as archive:
+                    archive.writestr(launcher, b"launcher")
+                    archive.writestr("runtime/bin/server/jvm.dll", b"runtime")
+                with smoke.packaged_command(package, work, "win32", None, native=native) as command:
+                    self.assertEqual([str(work / "app" / launcher)], command)
+                    self.assertEqual(b"launcher", Path(command[0]).read_bytes())
+                    self.assertTrue((work / "app/runtime/bin/server/jvm.dll").is_file())
 
     def test_macos_launches_app_and_zip_with_executable_modes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            work = Path(directory)
-            app = work / 'Metrolist.app'
-            launcher = app / 'Contents/MacOS/Metrolist'
-            launcher.parent.mkdir(parents=True)
-            launcher.write_bytes(b'launcher')
-            launcher.chmod(0o755)
-            with patch.object(smoke.subprocess, 'run') as run:
-                with smoke.packaged_command(app, work, 'darwin', None) as command:
-                    self.assertEqual(command, [str(launcher)])
-                package = work / 'native.zip'
-                with zipfile.ZipFile(package, 'w') as archive:
-                    archive.write(launcher, 'Metrolist.app/Contents/MacOS/Metrolist')
-                with smoke.packaged_command(package, work, 'darwin', None) as command:
-                    extracted = work / 'app/Metrolist.app/Contents/MacOS/Metrolist'
-                    self.assertEqual(command, [str(extracted)])
-                    self.assertEqual(extracted.read_bytes(), b'launcher')
-                    self.assertEqual(extracted.stat().st_mode & 0o777, 0o755)
-                run.assert_not_called()
+        for native, name in ((False, 'Smithy'), (True, 'Metrolist')):
+            with self.subTest(native=native), tempfile.TemporaryDirectory() as directory:
+                work = Path(directory)
+                app = work / f'{name}.app'
+                launcher = app / f'Contents/MacOS/{name}'
+                launcher.parent.mkdir(parents=True)
+                launcher.write_bytes(b'launcher')
+                launcher.chmod(0o755)
+                with patch.object(smoke.subprocess, 'run') as run:
+                    with smoke.packaged_command(app, work, 'darwin', None, native=native) as command:
+                        self.assertEqual(command, [str(launcher)])
+                    package = work / 'package.zip'
+                    with zipfile.ZipFile(package, 'w') as archive:
+                        archive.write(launcher, f'{name}.app/Contents/MacOS/{name}')
+                    with smoke.packaged_command(package, work, 'darwin', None, native=native) as command:
+                        extracted = work / f'app/{name}.app/Contents/MacOS/{name}'
+                        self.assertEqual(command, [str(extracted)])
+                        self.assertEqual(extracted.read_bytes(), b'launcher')
+                        self.assertEqual(extracted.stat().st_mode & 0o777, 0o755)
+                    run.assert_not_called()
 
     def test_macos_launches_from_final_dmg_and_detaches_on_failure(self):
         for failure in (False, True):
@@ -228,7 +231,7 @@ while True:
                 with patch.object(smoke.subprocess, "run") as run:
                     try:
                         with smoke.packaged_command(work / "final.dmg", work, "darwin", None) as command:
-                            self.assertEqual([str(work / "dmg/Metrolist.app/Contents/MacOS/Metrolist")], command)
+                            self.assertEqual([str(work / "dmg/Smithy.app/Contents/MacOS/Smithy")], command)
                             if failure:
                                 raise RuntimeError("launch failed")
                     except RuntimeError:
@@ -254,15 +257,18 @@ while True:
                         smoke.screenshot(destination, system)
 
     def test_windows_requests_window_close_before_waiting(self):
-        process = Mock(pid=123, returncode=0)
-        process.poll.return_value = 0
-        with patch.object(smoke.subprocess, "run") as run:
-            smoke.quit_app(process, r"C:\app\Metrolist.exe", "win32")
-        script = run.call_args.args[0][-1]
-        self.assertIn("CloseMainWindow()", script)
-        self.assertIn(r"C:\app\Metrolist.exe", script)
-        self.assertNotIn("Stop-Process", script)
-        process.wait.assert_called_once_with(timeout=smoke.SHUTDOWN_SECONDS)
+        for launcher, process_name in ((r"C:\app\Smithy.exe", "Smithy"), (r"C:\app\Metrolist.exe", "Metrolist")):
+            with self.subTest(launcher=launcher):
+                process = Mock(pid=123, returncode=0)
+                process.poll.return_value = 0
+                with patch.object(smoke.subprocess, "run") as run:
+                    smoke.quit_app(process, launcher, "win32")
+                script = run.call_args.args[0][-1]
+                self.assertIn("CloseMainWindow()", script)
+                self.assertIn(f"Get-Process '{process_name}'", script)
+                self.assertIn(launcher, script)
+                self.assertNotIn("Stop-Process", script)
+                process.wait.assert_called_once_with(timeout=smoke.SHUTDOWN_SECONDS)
 
     def test_windows_shutdown_timeout_fails_and_kills_the_process_tree(self):
         for trace in (False, True):

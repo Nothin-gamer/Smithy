@@ -8,6 +8,8 @@ $installer = "metrolist-installer-windows-x64-$version.exe"
 $bundle = "Metrolist-$version.msixbundle"
 $helper = 'metro-wv2-helper.exe'
 $architectures = @('x64', 'arm64')
+# Windows x64 uses the native image and ARM64 uses the JVM package; both keep Metrolist.exe for the installer contract.
+$launchers = @{ x64 = 'Metrolist.exe'; arm64 = 'Metrolist.exe' }
 $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
     Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
 if (!$kit) { throw 'Windows SDK MakeAppx.exe is missing' }
@@ -32,11 +34,11 @@ function Invoke-SdkTool([string]$Tool, [string[]]$Arguments) {
 
 function Confirm-Executables([string]$Directory) {
     $expected = @{
-        $installer = 0x8664
-        'x64/Metrolist.exe' = 0x8664
-        "x64/$helper" = 0x8664
-        'arm64/Metrolist.exe' = 0xAA64
-        "arm64/$helper" = 0xAA64
+        $installer = @{ Machine = 0x8664; Product = 'Metrolist' }
+        "x64/$($launchers.x64)" = @{ Machine = 0x8664; Product = [IO.Path]::GetFileNameWithoutExtension($launchers.x64) }
+        "x64/$helper" = @{ Machine = 0x8664; Product = 'Metrolist' }
+        "arm64/$($launchers.arm64)" = @{ Machine = 0xAA64; Product = [IO.Path]::GetFileNameWithoutExtension($launchers.arm64) }
+        "arm64/$helper" = @{ Machine = 0xAA64; Product = 'Metrolist' }
     }
     $root = (Resolve-Path $Directory).Path
     $files = @(Get-ChildItem $root -File -Recurse -Force)
@@ -46,14 +48,14 @@ function Confirm-Executables([string]$Directory) {
         if (!$expected.ContainsKey($name)) { throw "Unexpected file: $name" }
         $info = $file.VersionInfo
         Write-Host "${name}: $($info.ProductName) $($info.ProductVersion)"
-        if ($info.ProductName -cne 'Metrolist' -or $info.ProductVersion -cne $version) {
+        if ($info.ProductName -cne $expected[$name].Product -or $info.ProductVersion -cne $version) {
             throw "Unexpected product metadata for $name"
         }
         $reader = [IO.BinaryReader]::new($file.OpenRead())
         try {
             $reader.BaseStream.Position = 0x3c
             $reader.BaseStream.Position = $reader.ReadUInt32()
-            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne $expected[$name]) {
+            if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne $expected[$name].Machine) {
                 throw "Invalid PE header or wrong architecture for $name"
             }
         } finally { $reader.Dispose() }
@@ -69,7 +71,7 @@ if ($Step -eq 'stage') {
         if ($archives.Count -ne 1) { throw "Expected one $arch ZIP" }
         [IO.Compression.ZipFile]::ExtractToDirectory($archives[0].FullName, "$PWD/apps/$arch")
         New-Item -ItemType Directory "unsigned/$arch" | Out-Null
-        Copy-Item "apps/$arch/Metrolist.exe" "unsigned/$arch"
+        Copy-Item "apps/$arch/$($launchers[$arch])" "unsigned/$arch"
         Copy-Item (Get-LoginHelper "apps/$arch") "unsigned/$arch"
     }
     Confirm-Executables 'unsigned'
@@ -91,6 +93,7 @@ function Confirm-Signature([string]$Path) {
 
 function New-Msix([string]$Arch) {
     $app = "apps/$Arch"
+    $launcher = $launchers[$Arch]
     $publisher = [Security.SecurityElement]::Escape($certificate.Subject)
     $language = (Get-UICulture).Name
     Copy-Item msix-assets "$app/Assets" -Recurse
@@ -110,7 +113,7 @@ function New-Msix([string]$Arch) {
   </Dependencies>
   <Resources><Resource Language="$language"/></Resources>
   <Applications>
-    <Application Id="Metrolist" Executable="Metrolist.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Metrolist" Executable="$launcher" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Metrolist Test" Description="Metrolist" BackgroundColor="transparent"
           Square44x44Logo="Assets\Logo44.png" Square150x150Logo="Assets\Logo150.png"/>
     </Application>
@@ -133,9 +136,10 @@ try {
         foreach ($arch in $architectures) {
             $app = "apps/$arch"
             $target = Get-LoginHelper $app
-            Copy-Item "signed/$arch/Metrolist.exe" "$app/Metrolist.exe" -Force
+            $launcher = $launchers[$arch]
+            Copy-Item "signed/$arch/$launcher" "$app/$launcher" -Force
             Copy-Item "signed/$arch/$helper" $target -Force
-            Confirm-Signature "$app/Metrolist.exe"
+            Confirm-Signature "$app/$launcher"
             Confirm-Signature $target
             (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() |
                 Set-Content "$target.sha256" -Encoding ascii -NoNewline

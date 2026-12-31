@@ -41,6 +41,36 @@ class ReleaseWorkflowsTest(unittest.TestCase):
             self.assertNotIn('restore-keys:', cache)
         self.assertIn('dotnet run --project tests/LoginCompletion.Tests.csproj', text)
 
+    def test_platform_launcher_names_preserve_smithy_and_windows_contract(self):
+        root = ROOT
+        build = (root / 'desktopApp/build.gradle.kts').read_text()
+        self.assertIn('val windowsPackageName = "Metrolist"', build)
+        self.assertIn('val desktopPackageName = if (platform == "win") windowsPackageName else "Smithy"', build)
+        self.assertIn('packageName = desktopPackageName', build)
+
+        launchers = (root / 'desktopApp/packaging-launchers.gradle.kts').read_text()
+        self.assertIn('val windowsLauncher = "$windowsPackageName.exe"', launchers)
+        self.assertIn('"launcher" to windowsLauncher', launchers)
+        self.assertIn('compose/binaries/$appDirectory/app/$windowsPackageName', launchers)
+        self.assertIn('directory.resolve(windowsLauncher).isFile', launchers)
+        self.assertIn('binDir.resolve("Smithy")', launchers)
+
+        integrity = (root / 'desktopApp/packaging-integrity.gradle.kts').read_text()
+        self.assertIn('launcherConfigName = "$desktopPackageName.cfg"', integrity)
+
+        workflow = (root / '.github/workflows/reusable-desktop-windows.yml').read_text()
+        self.assertIn('$archive.GetEntry(\'Metrolist.exe\')', workflow)
+        self.assertIn("FullName -eq \"Metrolist.exe\"", workflow)
+        self.assertIn('$info.ProductName -cne \'Metrolist\'', workflow)
+        self.assertIn("$installManifest.launcher -cne 'Metrolist.exe'", workflow)
+
+        signing = (root / 'scripts/build_windows_signing.ps1').read_text()
+        self.assertIn("$launchers = @{ x64 = 'Metrolist.exe'; arm64 = 'Metrolist.exe' }", signing)
+        self.assertIn('Executable="$launcher"', signing)
+
+        mac = (root / '.github/scripts/verify_macos_arch.py').read_text()
+        self.assertIn("Contents/MacOS/Smithy", mac)
+
     def test_failed_publication_retains_packages_for_retry(self):
         for workflow, job, step in (
             ('release.yml', 'cleanup-artifacts', 'Delete artifacts from this run'),

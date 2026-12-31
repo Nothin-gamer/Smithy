@@ -279,11 +279,16 @@ jobs:
               $expected = "${{ matrix.arch == 'arm64' && 'AA64' || '8664' }}"
               if ($machine -ne $expected) { throw "$($entry.FullName) targets machine $machine, expected $expected" }
             }
-            # Metrolist Manager installs only a ZIP whose manifest names its own architecture.
+            # The Windows installer contract requires both the architecture and launcher names.
             $reader = New-Object IO.StreamReader($manifest.Open())
-            try { $architecture = ($reader.ReadToEnd() | ConvertFrom-Json).architecture } finally { $reader.Dispose() }
+            try { $installManifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
             $expectedArchitecture = "${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}"
-            if ($architecture -ne $expectedArchitecture) { throw "install-manifest.json names $architecture, expected $expectedArchitecture" }
+            if ($installManifest.architecture -ne $expectedArchitecture) {
+              throw "install-manifest.json names $($installManifest.architecture), expected $expectedArchitecture"
+            }
+            if ($installManifest.launcher -cne 'Metrolist.exe') {
+              throw "install-manifest.json names launcher $($installManifest.launcher), expected Metrolist.exe"
+            }
           } finally {
             $zip.Dispose()
           }

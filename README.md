@@ -246,7 +246,7 @@ Metrolist uses these projects and services.
     </tr>
     <tr>
       <td align="center"><a href="https://app.greptile.com/signup?ref=MTM4MzkwOjA5NzYwNWQ3LTcxMjEtNDFhZS04MzRkLTExOTNiNGYzYWRkYQ==">Greptile</a></td>
-      <td>AI code review on pull requests</td>
+      <td>Code review on pull requests</td>
     </tr>
   </tbody>
 </table>

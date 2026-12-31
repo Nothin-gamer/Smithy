@@ -71,7 +71,7 @@ modules:
     build-commands:
       - ./gradlew clean :desktopApp:verifyReleaseDistributableJars --no-daemon --no-build-cache --no-configuration-cache
       - mkdir -p /app
-      - cp -r desktopApp/build/compose/binaries/main-release/app/Metrolist/* /app/
+      - cp -r desktopApp/build/compose/binaries/main-release/app/Smithy/* /app/
       - |
         cat > /app/bin/metrolist <<'LAUNCHER'
         #!/bin/sh
@@ -92,7 +92,7 @@ modules:
         export WEBKIT_DISABLE_COMPOSITING_MODE=1
         export LC_NUMERIC=C
         DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-        exec "$DIR/Metrolist" "$@"
+        exec "$DIR/Smithy" "$@"
         LAUNCHER
       - chmod +x /app/bin/metrolist
       - mkdir -p /app/share/metainfo

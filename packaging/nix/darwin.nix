@@ -22,11 +22,11 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p $out/Applications $out/bin
-    cp -R unpacked/Metrolist/Metrolist.app $out/Applications/
+    cp -R unpacked/Smithy/Smithy.app $out/Applications/
     # The jpackage launcher finds its runtime relative to its own path, so it is called rather than linked.
     cat > $out/bin/metrolist <<SH
     #!/bin/sh
-    exec "$out/Applications/Metrolist.app/Contents/MacOS/Metrolist" "\$@"
+    exec "$out/Applications/Smithy.app/Contents/MacOS/Smithy" "\$@"
     SH
     chmod +x $out/bin/metrolist
     runHook postInstall
